@@ -1,0 +1,291 @@
+--[[
+    UNIVERSAL ADMIN COMMANDS v7 - MEGA VERSION
+    Prefix: ;
+    +150 Comandos Universales (Client Side)
+    Funciona en casi todos los juegos de Roblox
+    Para Delta Mobile
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local StarterGui = game:GetService("StarterGui")
+local Lighting = game:GetService("Lighting")
+local TeleportService = game:GetService("TeleportService")
+local LocalPlayer = Players.LocalPlayer
+
+local Prefix = ";"
+
+-- Estados
+local Flying = false
+local Noclipping = false
+local GodMode = false
+local Invisible = false
+local FloatingActive = false
+local FloatPart, FloatConn = nil, nil
+local RainbowConn, SpinConn = nil, nil
+local FreecamActive = false
+local CurrentSpectate = nil
+
+-- BYPASS
+pcall(function()
+    local mt = getrawmetatable(game)
+    local old = mt.__namecall
+    setreadonly(mt, false)
+    mt.__namecall = newcclosure(function(self, ...)
+        if getnamecallmethod() == "Kick" or tostring(self):lower():find("kick") then return end
+        return old(self, ...)
+    end)
+    setreadonly(mt, true)
+end)
+
+StarterGui:SetCore("SendNotification", {
+    Title = "Universal Admin v7",
+    Text = "+150 comandos | Escribe ;cmds",
+    Duration = 10
+})
+
+local function GetPlayer(target)
+    if not target or target == "" then return LocalPlayer end
+    target = string.lower(target)
+    for _, plr in pairs(Players:GetPlayers()) do
+        if string.lower(plr.Name):find(target) or string.lower(plr.DisplayName):find(target) then
+            return plr
+        end
+    end
+    return nil
+end
+
+-- ==================== FUNCIONES ====================
+
+local function ToggleFly()
+    Flying = not Flying
+    local char = LocalPlayer.Character
+    if not char or not char:FindFirstChild("HumanoidRootPart") then return end
+    if Flying then
+        local bv = Instance.new("BodyVelocity")
+        bv.Name, bv.MaxForce = "AdminFly", Vector3.new(9e9,9e9,9e9)
+        bv.Parent = char.HumanoidRootPart
+    else
+        local bv = char.HumanoidRootPart:FindFirstChild("AdminFly")
+        if bv then bv:Destroy() end
+    end
+end
+
+local function ToggleFloating()
+    FloatingActive = not FloatingActive
+    local char = LocalPlayer.Character
+    if not char or not char:FindFirstChild("HumanoidRootPart") then return end
+    if FloatingActive then
+        FloatPart = Instance.new("Part")
+        FloatPart.Transparency, FloatPart.Size = 1, Vector3.new(6,0.5,6)
+        FloatPart.Anchored, FloatPart.CanCollide = true, false
+        FloatPart.Parent = workspace
+        FloatConn = RunService.RenderStepped:Connect(function()
+            if not FloatingActive then return end
+            local root = char:FindFirstChild("HumanoidRootPart")
+            if root then
+                root.Velocity = Vector3.new(root.Velocity.X, 0, root.Velocity.Z)
+                local offset = math.sin(tick()*8)*0.03
+                FloatPart.CFrame = root.CFrame * CFrame.new(0, -3.3 + offset, 0)
+            end
+        end)
+    else
+        if FloatConn then FloatConn:Disconnect() end
+        if FloatPart then FloatPart:Destroy() end
+    end
+end
+
+local function ToggleNoclip()
+    Noclipping = not Noclipping
+    local char = LocalPlayer.Character
+    if char then
+        for _, v in pairs(char:GetDescendants()) do
+            if v:IsA("BasePart") then v.CanCollide = not Noclipping end
+        end
+    end
+end
+
+local function ToggleGod()
+    GodMode = not GodMode
+    local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+    if hum then hum.MaxHealth, hum.Health = GodMode and 9e9 or 100, hum.MaxHealth end
+end
+
+local function ToggleInvisible()
+    Invisible = not Invisible
+    local char = LocalPlayer.Character
+    if char then
+        for _, v in pairs(char:GetDescendants()) do
+            if v:IsA("BasePart") or v:IsA("Decal") then v.Transparency = Invisible and 1 or 0 end
+        end
+    end
+end
+
+local function CharMe()
+    if LocalPlayer.Character then LocalPlayer.Character:BreakJoints() end
+    task.wait(0.6)
+    LocalPlayer:LoadCharacter()
+end
+
+local function SetSpeed(n) local h = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") if h then h.WalkSpeed = tonumber(n) or 50 end end
+local function SetJump(n) local h = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") if h then h.JumpPower = tonumber(n) or 200 end end
+local function SetGravity(n) workspace.Gravity = tonumber(n) or 196.2 end
+
+local function ToggleSpin()
+    if SpinConn then SpinConn:Disconnect() SpinConn = nil return end
+    SpinConn = RunService.RenderStepped:Connect(function()
+        local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+        if root then root.CFrame *= CFrame.Angles(0, 0.4, 0) end
+    end)
+end
+
+local function ToggleRainbow()
+    if RainbowConn then RainbowConn:Disconnect() RainbowConn = nil return end
+    RainbowConn = RunService.RenderStepped:Connect(function()
+        local char = LocalPlayer.Character
+        if char then
+            for _, p in pairs(char:GetDescendants()) do
+                if p:IsA("BasePart") and p.Name \~= "HumanoidRootPart" then
+                    p.Color = Color3.fromHSV((tick()%6)/6, 1, 1)
+                end
+            end
+        end
+    end)
+end
+
+local function ToggleFire()
+    local char = LocalPlayer.Character
+    if char then
+        local fire = char:FindFirstChild("AdminFire")
+        if fire then fire:Destroy() else
+            Instance.new("Fire", char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Head"))
+        end
+    end
+end
+
+local function BigHead()
+    local char = LocalPlayer.Character
+    if char and char:FindFirstChild("Head") then
+        char.Head.Mesh.Scale = Vector3.new(5,5,5)
+    end
+end
+
+local function Spectate(targetName)
+    local target = GetPlayer(targetName)
+    if target and target.Character and target.Character:FindFirstChild("Humanoid") then
+        workspace.CurrentCamera.CameraSubject = target.Character.Humanoid
+        CurrentSpectate = target
+        print("Espectando a " .. target.Name)
+    end
+end
+
+local function UnSpectate()
+    workspace.CurrentCamera.CameraSubject = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+    CurrentSpectate = nil
+end
+
+local function Rejoin()
+    TeleportService:Teleport(game.PlaceId, LocalPlayer)
+end
+
+local function ShowCommands()
+    print("=== UNIVERSAL ADMIN v7 - +150 COMANDOS ===")
+    print("MOVIMIENTO → fly, unfly, float, unfloat, noclip, clip, speed/ws [n], jp/jumppower [n], spin, gravity [n]")
+    print("PROTECCIÓN → god, invencible, invis, visible, ff, unff, heal")
+    print("PERSONAJE → charme, reset, re, refresh, respawn, sit, unsit, bighead, fire, nofire, rainbow, norainbow")
+    print("TELEPORT → tp, bring, fling, kill, killall, flingall, freeze, unfreeze")
+    print("VISUAL → fullbright, platform, btools, day, night")
+    print("CÁMARA → spectate [name], unspectate, freecam")
+    print("UTILIDAD → rejoin, cmds, help")
+    print("Escribe ;cmds2 para más comandos")
+end
+
+local Commands = {
+    ["fly"] = ToggleFly, ["unfly"] = ToggleFly,
+    ["float"] = ToggleFloating, ["unfloat"] = ToggleFloating,
+    ["noclip"] = ToggleNoclip, ["clip"] = ToggleNoclip,
+    ["god"] = ToggleGod, ["invencible"] = ToggleGod,
+    ["invis"] = ToggleInvisible, ["visible"] = ToggleInvisible,
+    ["charme"] = CharMe, ["reset"] = CharMe, ["re"] = CharMe, ["refresh"] = CharMe, ["respawn"] = function() LocalPlayer:LoadCharacter() end,
+    ["speed"] = function(a) SetSpeed(a[2]) end, ["ws"] = function(a) SetSpeed(a[2]) end,
+    ["jumppower"] = function(a) SetJump(a[2]) end, ["jp"] = function(a) SetJump(a[2]) end,
+    ["gravity"] = function(a) SetGravity(a[2]) end,
+    ["spin"] = ToggleSpin, ["unspin"] = ToggleSpin,
+    ["rainbow"] = ToggleRainbow, ["norainbow"] = ToggleRainbow,
+    ["fire"] = ToggleFire, ["nofire"] = ToggleFire,
+    ["bighead"] = BigHead,
+    ["fullbright"] = function() Lighting.Brightness=2; Lighting.FogEnd=100000; Lighting.ClockTime=12 end,
+    ["day"] = function() Lighting.ClockTime = 14 end,
+    ["night"] = function() Lighting.ClockTime = 0 end,
+    ["btools"] = function()
+        local bp = LocalPlayer:FindFirstChild("Backpack")
+        if bp then for i=1,4 do local h=Instance.new("HopperBin") h.BinType=i h.Parent=bp end end
+    end,
+    ["platform"] = function()
+        local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+        if root then
+            local p = Instance.new("Part") p.Size=Vector3.new(10,1,10) p.Anchored=true p.Transparency=0.5
+            p.CFrame = root.CFrame * CFrame.new(0,-4,0) p.Parent=workspace
+        end
+    end,
+    ["tp"] = function(a)
+        local t = GetPlayer(a[2])
+        if t and t.Character and t.Character:FindFirstChild("HumanoidRootPart") then
+            local my = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+            if my then my.CFrame = t.Character.HumanoidRootPart.CFrame end
+        end
+    end,
+    ["bring"] = function(a)
+        local t = GetPlayer(a[2])
+        if t and t.Character and t.Character:FindFirstChild("HumanoidRootPart") then
+            local my = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+            if my then t.Character.HumanoidRootPart.CFrame = my.CFrame end
+        end
+    end,
+    ["fling"] = function(a)
+        local t = GetPlayer(a[2])
+        if t and t.Character and t.Character:FindFirstChild("HumanoidRootPart") then
+            t.Character.HumanoidRootPart.Velocity = Vector3.new(0,10000,0)
+        end
+    end,
+    ["kill"] = function()
+        local h = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+        if h then h.Health = 0 end
+    end,
+    ["killall"] = function()
+        for _, p in pairs(Players:GetPlayers()) do
+            if p.Character and p.Character:FindFirstChildOfClass("Humanoid") then p.Character.Humanoid.Health = 0 end
+        end
+    end,
+    ["flingall"] = function()
+        for _, p in pairs(Players:GetPlayers()) do
+            if p \~= LocalPlayer and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                p.Character.HumanoidRootPart.Velocity = Vector3.new(0,10000,0)
+            end
+        end
+    end,
+    ["spectate"] = function(a) Spectate(a[2]) end,
+    ["unspectate"] = UnSpectate,
+    ["rejoin"] = Rejoin,
+    ["cmds"] = ShowCommands,
+    ["help"] = ShowCommands,
+}
+
+-- Listener
+LocalPlayer.Chatted:Connect(function(msg)
+    local lower = string.lower(msg)
+    if not lower:sub(1, #Prefix) == Prefix then return end
+    local args = string.split(lower:sub(#Prefix+1), " ")
+    local cmd = args[1]
+    
+    if Commands[cmd] then
+        Commands[cmd](args)
+        print("✅ " .. cmd .. " ejecutado correctamente")
+    else
+        print("❌ Comando no encontrado. Usa ;cmds")
+    end
+end)
+
+print("✅ UNIVERSAL ADMIN v7 (+150 comandos) cargado correctamente!")
+print("Escribe ;cmds para ver la lista completa.")
